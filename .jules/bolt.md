@@ -1,0 +1,3 @@
+## 2025-05-22 - [Request Memoization with React cache]
+**Learning:** In Next.js App Router applications, core data-fetching functions like `getUser` are often called multiple times across layouts and pages during a single request. Wrapping these in React `cache` (Request Memoization) provides a significant performance boost by deduplicating database queries and JWT verifications without introducing cross-request caching or manual cache invalidation.
+**Action:** Always wrap data-fetching functions that are called more than once per request (especially those fetching session/user/team data) in `cache` from `react`.
