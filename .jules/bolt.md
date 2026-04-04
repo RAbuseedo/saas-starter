@@ -1,0 +1,3 @@
+## 2026-04-04 - Memoize core database queries with React 'cache'
+**Learning:** In Next.js App Router, multiple components (layout, page, server components) often need the same core data like the current user or team. Without memoization, each call to `getUser()` or `getTeamForUser()` triggers redundant JWT verification and database queries within the same request lifecycle. Using React's `cache` function provides an easy way to deduplicate these operations without manual state lifting or complex caching logic.
+**Action:** Always wrap core, frequently-called database retrieval functions that depend on request context (like session cookies) with React's `cache` to ensure they are only executed once per request.
