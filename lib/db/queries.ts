@@ -1,10 +1,18 @@
+import 'server-only';
+
 import { desc, and, eq, isNull } from 'drizzle-orm';
 import { db } from './drizzle';
 import { activityLogs, teamMembers, teams, users } from './schema';
 import { cookies } from 'next/headers';
 import { verifyToken } from '@/lib/auth/session';
+import { cache } from 'react';
 
-export async function getUser() {
+/**
+ * Retrieves the currently authenticated user based on the session cookie.
+ * Memoized with React 'cache' to ensure JWT verification and database query
+ * happen only once per request.
+ */
+export const getUser = cache(async () => {
   const sessionCookie = (await cookies()).get('session');
   if (!sessionCookie || !sessionCookie.value) {
     return null;
@@ -34,7 +42,7 @@ export async function getUser() {
   }
 
   return user[0];
-}
+});
 
 export async function getTeamByStripeCustomerId(customerId: string) {
   const result = await db
@@ -64,7 +72,11 @@ export async function updateTeamSubscription(
     .where(eq(teams.id, teamId));
 }
 
-export async function getUserWithTeam(userId: number) {
+/**
+ * Retrieves a user and their primary team ID.
+ * Memoized with React 'cache' to deduplicate queries per request.
+ */
+export const getUserWithTeam = cache(async (userId: number) => {
   const result = await db
     .select({
       user: users,
@@ -76,7 +88,7 @@ export async function getUserWithTeam(userId: number) {
     .limit(1);
 
   return result[0];
-}
+});
 
 export async function getActivityLogs() {
   const user = await getUser();
@@ -99,7 +111,11 @@ export async function getActivityLogs() {
     .limit(10);
 }
 
-export async function getTeamForUser(userId: number) {
+/**
+ * Retrieves the team associated with a user, including all team members.
+ * Memoized with React 'cache' to deduplicate deep relational queries per request.
+ */
+export const getTeamForUser = cache(async (userId: number) => {
   const result = await db.query.users.findFirst({
     where: eq(users.id, userId),
     with: {
@@ -126,4 +142,4 @@ export async function getTeamForUser(userId: number) {
   });
 
   return result?.teamMembers[0]?.team || null;
-}
+});
