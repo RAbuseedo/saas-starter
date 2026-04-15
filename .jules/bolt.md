@@ -1,0 +1,3 @@
+## 2026-04-15 - Memoizing Database Queries and JWT Verification
+**Learning:** In Next.js App Router, multiple server components or server actions often need the same data (like the current user or team) during a single request. Without memoization, this leads to redundant database queries and expensive cryptographic operations (JWT verification). Wrapping these request-scoped functions with React's 'cache' allows for automatic deduplication.
+**Action:** Always wrap data-fetching functions in 'lib/db/queries.ts' with React's 'cache' if they are likely to be called multiple times in a single request lifecycle.
