@@ -1,0 +1,3 @@
+## 2026-04-18 - [Request-level Memoization and Query Simplification]
+**Learning:** In Next.js Server Components, authentication and user lookups are often called multiple times across the component tree (e.g., in layout, page, and sub-components). Using React's `cache` for JWT verification and DB queries provides a significant performance boost by deduplicating these operations per request. Additionally, when the user object is already in memory, removing redundant JOINs in related queries (like activity logs) simplifies SQL execution.
+**Action:** Always wrap shared data-fetching and authentication functions in `cache` when using Next.js App Router, and look for opportunities to use already-fetched data to simplify subsequent database queries.
