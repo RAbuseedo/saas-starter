@@ -1,6 +1,7 @@
 import { compare, hash } from 'bcryptjs';
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
+import { cache } from 'react';
 import { NewUser } from '@/lib/db/schema';
 
 const key = new TextEncoder().encode(process.env.AUTH_SECRET);
@@ -30,12 +31,14 @@ export async function signToken(payload: SessionData) {
     .sign(key);
 }
 
-export async function verifyToken(input: string) {
+// ⚡ OPTIMIZATION: Memoize JWT verification to avoid redundant decoding and signature checks
+// within the same request lifecycle (e.g., middleware and server components).
+export const verifyToken = cache(async (input: string) => {
   const { payload } = await jwtVerify(input, key, {
     algorithms: ['HS256'],
   });
   return payload as SessionData;
-}
+});
 
 export async function getSession() {
   const session = (await cookies()).get('session')?.value;
