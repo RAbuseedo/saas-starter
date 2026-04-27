@@ -1,0 +1,3 @@
+## 2026-04-23 - Memoizing Authentication and Data Queries with React `cache`
+**Learning:** In Next.js, certain functions like `getUser` or `verifyToken` are often called multiple times during a single request lifecycle (e.g., in middleware, root layout, and individual pages). Using React's `cache()` ensures these expensive operations (JWT verification, database lookups) are executed only once per request.
+**Action:** Wrap shared server-side data fetching and authentication logic in `cache()` to eliminate redundant work and reduce request latency. Note that refactoring from `async function` to `const = cache(async ...)` removes hoisting, so definition order matters.
