@@ -1,0 +1,3 @@
+## 2026-04-23 - [Request Memoization with React `cache()`]
+**Learning:** React's `cache()` is a powerful tool for Server Components to deduplicate expensive operations like JWT verification and database queries within a single request lifecycle. This is particularly effective in Next.js where multiple components (Layouts, Pages, and nested components) might independently request the same data (like the current user).
+**Action:** Always consider wrapping core data fetching and authentication functions in `cache()` to prevent redundant work and ensure data consistency across the component tree without manually passing props through multiple levels.
