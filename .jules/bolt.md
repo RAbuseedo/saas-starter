@@ -1,0 +1,3 @@
+## 2026-04-23 - Memoizing User and Session Lookups
+**Learning:** Core functions like `verifyToken`, `getUser`, `getUserWithTeam`, and `getTeamForUser` are frequently called multiple times within a single Next.js request (e.g., in Middleware, Layout, and Page). Without memoization, this leads to redundant cryptographic operations and database queries.
+**Action:** Use React's `cache()` to deduplicate these calls within the server-side request lifecycle. For `verifyToken`, include a conditional check (`typeof cache === 'function'`) to maintain compatibility with the Edge Runtime (Middleware) where `cache()` is unavailable. Ensure functions are defined before internal calls to avoid hoisting issues when switching from `async function` to `const cache(async ...)`.
