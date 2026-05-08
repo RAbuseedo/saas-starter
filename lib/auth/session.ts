@@ -2,6 +2,7 @@ import { compare, hash } from 'bcryptjs';
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import { NewUser } from '@/lib/db/schema';
+import { cache } from 'react';
 
 const key = new TextEncoder().encode(process.env.AUTH_SECRET);
 const SALT_ROUNDS = 10;
@@ -30,12 +31,22 @@ export async function signToken(payload: SessionData) {
     .sign(key);
 }
 
-export async function verifyToken(input: string) {
-  const { payload } = await jwtVerify(input, key, {
-    algorithms: ['HS256'],
-  });
-  return payload as SessionData;
-}
+// ⚡ OPTIMIZATION: Memoize JWT verification to avoid redundant CPU-intensive decodes
+// We check if cache is a function to ensure compatibility with Edge Runtime (middleware)
+export const verifyToken =
+  typeof cache === 'function'
+    ? cache(async (input: string) => {
+        const { payload } = await jwtVerify(input, key, {
+          algorithms: ['HS256'],
+        });
+        return payload as SessionData;
+      })
+    : async (input: string) => {
+        const { payload } = await jwtVerify(input, key, {
+          algorithms: ['HS256'],
+        });
+        return payload as SessionData;
+      };
 
 export async function getSession() {
   const session = (await cookies()).get('session')?.value;
