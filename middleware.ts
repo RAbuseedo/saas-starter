@@ -20,17 +20,24 @@ export async function middleware(request: NextRequest) {
       const parsed = await verifyToken(sessionCookie.value);
       const expiresInOneDay = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-      res.cookies.set({
-        name: 'session',
-        value: await signToken({
-          ...parsed,
-          expires: expiresInOneDay.toISOString(),
-        }),
-        httpOnly: true,
-        secure: true,
-        sameSite: 'lax',
-        expires: expiresInOneDay,
-      });
+      // Only refresh the session if it's more than halfway to expiring (12 hours)
+      const sessionExpiry = new Date(parsed.expires);
+      const remainingTime = sessionExpiry.getTime() - Date.now();
+      const twelveHoursInMs = 12 * 60 * 60 * 1000;
+
+      if (remainingTime < twelveHoursInMs) {
+        res.cookies.set({
+          name: 'session',
+          value: await signToken({
+            ...parsed,
+            expires: expiresInOneDay.toISOString(),
+          }),
+          httpOnly: true,
+          secure: true,
+          sameSite: 'lax',
+          expires: expiresInOneDay,
+        });
+      }
     } catch (error) {
       console.error('Error updating session:', error);
       res.cookies.delete('session');
