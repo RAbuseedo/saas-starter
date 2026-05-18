@@ -1,0 +1,3 @@
+## 2026-04-23 - Request-level memoization and Edge compatibility
+**Learning:** React's `cache()` is a powerful tool for deduplicating database queries and expensive computations (like JWT verification) within a single request lifecycle in Next.js App Router. However, `cache()` is not available in the Edge Runtime (Middleware). Using a conditional wrapper `(typeof cache === 'function' ? cache : (fn) => fn)` allows us to share optimized logic between Server Components/Actions and Middleware without breaking the build.
+**Action:** Always wrap core data fetching and auth verification functions with `cache()` to eliminate redundant work. Use the conditional wrapper for any utility that might be imported into `middleware.ts`.
