@@ -2,9 +2,17 @@ import { compare, hash } from 'bcryptjs';
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import { NewUser } from '@/lib/db/schema';
+import { cache } from 'react';
 
 const key = new TextEncoder().encode(process.env.AUTH_SECRET);
 const SALT_ROUNDS = 10;
+
+/**
+ * ⚡ OPTIMIZATION: Conditional memoization wrapper.
+ * React's `cache()` is only available in Server Components/Actions, not in Middleware (Edge Runtime).
+ * This wrapper ensures we only use `cache()` when it's available.
+ */
+const memoizedCache = typeof cache === 'function' ? cache : (fn: any) => fn;
 
 export async function hashPassword(password: string) {
   return hash(password, SALT_ROUNDS);
@@ -30,12 +38,18 @@ export async function signToken(payload: SessionData) {
     .sign(key);
 }
 
-export async function verifyToken(input: string) {
+/**
+ * ⚡ OPTIMIZATION: Memoize token verification.
+ * This prevents redundant JWT verification within a single request lifecycle,
+ * which is especially useful when `getUser()` is called multiple times.
+ * Wrapped with `memoizedCache` for Edge Runtime compatibility in Middleware.
+ */
+export const verifyToken = memoizedCache(async (input: string) => {
   const { payload } = await jwtVerify(input, key, {
     algorithms: ['HS256'],
   });
   return payload as SessionData;
-}
+});
 
 export async function getSession() {
   const session = (await cookies()).get('session')?.value;
