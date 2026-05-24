@@ -1,0 +1,3 @@
+## 2026-04-23 - Request-level memoization with Edge compatibility
+**Learning:** React's `cache()` for request memoization is not available in the Next.js Edge Runtime (Middleware). Wrapping core functions like `verifyToken` requires a conditional check to avoid runtime errors while still enabling optimization in Server Components. Foundational query functions like `getUser` are high-value targets for memoization as they are often called in both layouts and pages.
+**Action:** Use `(typeof cache === 'function' ? cache : (fn: any) => fn)` when memoizing functions that might be shared between Server Components and Middleware.
