@@ -5,6 +5,7 @@ import {
   text,
   timestamp,
   integer,
+  index,
 } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 
@@ -41,7 +42,11 @@ export const teamMembers = pgTable('team_members', {
     .references(() => teams.id),
   role: varchar('role', { length: 50 }).notNull(),
   joinedAt: timestamp('joined_at').notNull().defaultNow(),
-});
+}, (table) => [
+  // ⚡ OPTIMIZATION: Indexes on foreign keys for faster joins and filtered queries
+  index('team_members_user_id_idx').on(table.userId),
+  index('team_members_team_id_idx').on(table.teamId),
+]);
 
 export const activityLogs = pgTable('activity_logs', {
   id: serial('id').primaryKey(),
@@ -52,7 +57,11 @@ export const activityLogs = pgTable('activity_logs', {
   action: text('action').notNull(),
   timestamp: timestamp('timestamp').notNull().defaultNow(),
   ipAddress: varchar('ip_address', { length: 45 }),
-});
+}, (table) => [
+  // ⚡ OPTIMIZATION: Indexes on foreign keys for faster joins and filtered queries
+  index('activity_logs_user_id_idx').on(table.userId),
+  index('activity_logs_team_id_idx').on(table.teamId),
+]);
 
 export const invitations = pgTable('invitations', {
   id: serial('id').primaryKey(),
@@ -66,7 +75,11 @@ export const invitations = pgTable('invitations', {
     .references(() => users.id),
   invitedAt: timestamp('invited_at').notNull().defaultNow(),
   status: varchar('status', { length: 20 }).notNull().default('pending'),
-});
+}, (table) => [
+  // ⚡ OPTIMIZATION: Indexes on foreign keys for faster joins and filtered queries
+  index('invitations_team_id_idx').on(table.teamId),
+  index('invitations_invited_by_idx').on(table.invitedBy),
+]);
 
 export const teamsRelations = relations(teams, ({ many }) => ({
   teamMembers: many(teamMembers),
