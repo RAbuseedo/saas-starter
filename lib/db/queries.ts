@@ -3,8 +3,14 @@ import { db } from './drizzle';
 import { activityLogs, teamMembers, teams, users } from './schema';
 import { cookies } from 'next/headers';
 import { verifyToken } from '@/lib/auth/session';
+import { memoize } from '@/lib/utils';
 
-export async function getUser() {
+/**
+ * ⚡ OPTIMIZATION: Memoized user lookup.
+ * Prevents redundant database queries and JWT verifications across RootLayout,
+ * pages, and Server Actions within a single request.
+ */
+export const getUser = memoize(async () => {
   const sessionCookie = (await cookies()).get('session');
   if (!sessionCookie || !sessionCookie.value) {
     return null;
@@ -34,7 +40,7 @@ export async function getUser() {
   }
 
   return user[0];
-}
+});
 
 export async function getTeamByStripeCustomerId(customerId: string) {
   const result = await db
@@ -64,7 +70,11 @@ export async function updateTeamSubscription(
     .where(eq(teams.id, teamId));
 }
 
-export async function getUserWithTeam(userId: number) {
+/**
+ * ⚡ OPTIMIZATION: Memoized user with team lookup.
+ * Deduplicates joined queries for user and team metadata.
+ */
+export const getUserWithTeam = memoize(async (userId: number) => {
   const result = await db
     .select({
       user: users,
@@ -76,7 +86,7 @@ export async function getUserWithTeam(userId: number) {
     .limit(1);
 
   return result[0];
-}
+});
 
 export async function getActivityLogs() {
   const user = await getUser();
@@ -99,7 +109,11 @@ export async function getActivityLogs() {
     .limit(10);
 }
 
-export async function getTeamForUser(userId: number) {
+/**
+ * ⚡ OPTIMIZATION: Memoized team hierarchy lookup.
+ * Deduplicates complex nested queries for team and member data.
+ */
+export const getTeamForUser = memoize(async (userId: number) => {
   const result = await db.query.users.findFirst({
     where: eq(users.id, userId),
     with: {
@@ -126,4 +140,4 @@ export async function getTeamForUser(userId: number) {
   });
 
   return result?.teamMembers[0]?.team || null;
-}
+});
