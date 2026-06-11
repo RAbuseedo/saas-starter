@@ -1,7 +1,17 @@
 import { compare, hash } from 'bcryptjs';
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
+import { cache } from 'react';
 import { NewUser } from '@/lib/db/schema';
+
+/**
+ * Conditional memoization helper to ensure compatibility with Next.js Edge Runtime.
+ * React's `cache()` is only available in the standard Node.js runtime.
+ */
+const memoize =
+  typeof cache === 'function'
+    ? (cache as <T extends Function>(fn: T) => T)
+    : <T extends Function>(fn: T) => fn;
 
 const key = new TextEncoder().encode(process.env.AUTH_SECRET);
 const SALT_ROUNDS = 10;
@@ -30,12 +40,16 @@ export async function signToken(payload: SessionData) {
     .sign(key);
 }
 
-export async function verifyToken(input: string) {
+/**
+ * ⚡ OPTIMIZATION: Memoize JWT verification to deduplicate calls within a single request.
+ * This is particularly useful when authentication is checked in both Middleware and Layouts/Pages.
+ */
+export const verifyToken = memoize(async (input: string) => {
   const { payload } = await jwtVerify(input, key, {
     algorithms: ['HS256'],
   });
   return payload as SessionData;
-}
+});
 
 export async function getSession() {
   const session = (await cookies()).get('session')?.value;

@@ -2,9 +2,23 @@ import { desc, and, eq, isNull } from 'drizzle-orm';
 import { db } from './drizzle';
 import { activityLogs, teamMembers, teams, users } from './schema';
 import { cookies } from 'next/headers';
+import { cache } from 'react';
 import { verifyToken } from '@/lib/auth/session';
 
-export async function getUser() {
+/**
+ * Conditional memoization helper to ensure compatibility with Next.js Edge Runtime.
+ * React's `cache()` is only available in the standard Node.js runtime.
+ */
+const memoize =
+  typeof cache === 'function'
+    ? (cache as <T extends Function>(fn: T) => T)
+    : <T extends Function>(fn: T) => fn;
+
+/**
+ * ⚡ OPTIMIZATION: Memoize getUser to deduplicate database queries within a single request.
+ * This ensures that calling getUser() in RootLayout, pages, and server actions only hits the DB once.
+ */
+export const getUser = memoize(async () => {
   const sessionCookie = (await cookies()).get('session');
   if (!sessionCookie || !sessionCookie.value) {
     return null;
@@ -34,7 +48,7 @@ export async function getUser() {
   }
 
   return user[0];
-}
+});
 
 export async function getTeamByStripeCustomerId(customerId: string) {
   const result = await db
@@ -64,7 +78,10 @@ export async function updateTeamSubscription(
     .where(eq(teams.id, teamId));
 }
 
-export async function getUserWithTeam(userId: number) {
+/**
+ * ⚡ OPTIMIZATION: Memoize getUserWithTeam to deduplicate database queries within a single request.
+ */
+export const getUserWithTeam = memoize(async (userId: number) => {
   const result = await db
     .select({
       user: users,
@@ -76,7 +93,7 @@ export async function getUserWithTeam(userId: number) {
     .limit(1);
 
   return result[0];
-}
+});
 
 export async function getActivityLogs() {
   const user = await getUser();
@@ -99,7 +116,10 @@ export async function getActivityLogs() {
     .limit(10);
 }
 
-export async function getTeamForUser(userId: number) {
+/**
+ * ⚡ OPTIMIZATION: Memoize getTeamForUser to deduplicate complex database queries within a single request.
+ */
+export const getTeamForUser = memoize(async (userId: number) => {
   const result = await db.query.users.findFirst({
     where: eq(users.id, userId),
     with: {
@@ -126,4 +146,4 @@ export async function getTeamForUser(userId: number) {
   });
 
   return result?.teamMembers[0]?.team || null;
-}
+});
