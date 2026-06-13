@@ -1,0 +1,3 @@
+## 2026-04-23 - Request-level memoization for auth and DB queries
+**Learning:** Foundation functions like `getUser()` and `verifyToken()` are often called multiple times within a single Next.js request lifecycle (e.g., in RootLayout, individual pages, and Server Action wrappers). React's `cache()` is the idiomatic way to deduplicate these calls in the App Router. However, `cache()` is not available in the Edge Runtime (Middleware), so a conditional helper is needed for universal compatibility.
+**Action:** Use a conditional `memoize` helper when wrapping auth/DB functions that are shared between Server Components and Middleware to prevent runtime errors while maximizing performance in RSC.
