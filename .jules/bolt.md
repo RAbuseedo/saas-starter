@@ -1,0 +1,3 @@
+## 2026-04-23 - [Request-Level Memoization & Edge Runtime Compatibility]
+**Learning:** React's `cache()` for request deduplication is powerful but not available in Next.js Middleware (Edge Runtime). Redundant calls to `getUser()` and `verifyToken()` between Layouts, Pages, and Middleware can be avoided by using a conditional memoization helper. Also, refactoring exported async functions to `const` variables (e.g., `export const getUser = memoize(...)`) removes hoisting, requiring careful ordering within the file.
+**Action:** Use a conditional `memoize` helper: `const memoize = typeof cache === 'function' ? cache : (fn) => fn;`. Ensure foundational functions like `getUser` are defined before any internal consumers in the same module.
