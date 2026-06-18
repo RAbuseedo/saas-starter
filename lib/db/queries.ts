@@ -2,9 +2,19 @@ import { desc, and, eq, isNull } from 'drizzle-orm';
 import { db } from './drizzle';
 import { activityLogs, teamMembers, teams, users } from './schema';
 import { cookies } from 'next/headers';
+import { cache } from 'react';
 import { verifyToken } from '@/lib/auth/session';
 
-export async function getUser() {
+// ⚡ OPTIMIZATION: Memoize functions for request-level deduplication
+// Use conditional wrapper for Edge Runtime compatibility where cache() is unavailable
+const memoize =
+  typeof cache === 'function'
+    ? (cache as <T extends Function>(fn: T) => T)
+    : <T extends Function>(fn: T) => fn;
+
+// ⚡ OPTIMIZATION: Memoize getUser to prevent redundant DB lookups and JWT verifications
+// throughout the request lifecycle (e.g., in RootLayout and then again in Pages/Actions).
+export const getUser = memoize(async () => {
   const sessionCookie = (await cookies()).get('session');
   if (!sessionCookie || !sessionCookie.value) {
     return null;
@@ -34,7 +44,7 @@ export async function getUser() {
   }
 
   return user[0];
-}
+});
 
 export async function getTeamByStripeCustomerId(customerId: string) {
   const result = await db
@@ -64,7 +74,8 @@ export async function updateTeamSubscription(
     .where(eq(teams.id, teamId));
 }
 
-export async function getUserWithTeam(userId: number) {
+// ⚡ OPTIMIZATION: Memoize to deduplicate user + team lookups
+export const getUserWithTeam = memoize(async (userId: number) => {
   const result = await db
     .select({
       user: users,
@@ -76,7 +87,7 @@ export async function getUserWithTeam(userId: number) {
     .limit(1);
 
   return result[0];
-}
+});
 
 export async function getActivityLogs() {
   const user = await getUser();
@@ -99,23 +110,21 @@ export async function getActivityLogs() {
     .limit(10);
 }
 
-export async function getTeamForUser(userId: number) {
-  const result = await db.query.users.findFirst({
-    where: eq(users.id, userId),
+// ⚡ OPTIMIZATION: Memoize team lookup and optimize query by starting from teamMembers.
+// This reduces join depth and avoids an initial redundant user lookup.
+export const getTeamForUser = memoize(async (userId: number) => {
+  const result = await db.query.teamMembers.findFirst({
+    where: eq(teamMembers.userId, userId),
     with: {
-      teamMembers: {
+      team: {
         with: {
-          team: {
+          teamMembers: {
             with: {
-              teamMembers: {
-                with: {
-                  user: {
-                    columns: {
-                      id: true,
-                      name: true,
-                      email: true,
-                    },
-                  },
+              user: {
+                columns: {
+                  id: true,
+                  name: true,
+                  email: true,
                 },
               },
             },
@@ -125,5 +134,5 @@ export async function getTeamForUser(userId: number) {
     },
   });
 
-  return result?.teamMembers[0]?.team || null;
-}
+  return result?.team || null;
+});
