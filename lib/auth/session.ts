@@ -1,10 +1,18 @@
 import { compare, hash } from 'bcryptjs';
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
+import { cache } from 'react';
 import { NewUser } from '@/lib/db/schema';
 
 const key = new TextEncoder().encode(process.env.AUTH_SECRET);
 const SALT_ROUNDS = 10;
+
+// ⚡ OPTIMIZATION: Memoize functions for request-level deduplication
+// Use conditional wrapper for Edge Runtime compatibility where cache() is unavailable
+const memoize =
+  typeof cache === 'function'
+    ? (cache as <T extends Function>(fn: T) => T)
+    : <T extends Function>(fn: T) => fn;
 
 export async function hashPassword(password: string) {
   return hash(password, SALT_ROUNDS);
@@ -30,12 +38,13 @@ export async function signToken(payload: SessionData) {
     .sign(key);
 }
 
-export async function verifyToken(input: string) {
+// ⚡ OPTIMIZATION: Memoize JWT verification to avoid redundant compute across the request lifecycle
+export const verifyToken = memoize(async (input: string) => {
   const { payload } = await jwtVerify(input, key, {
     algorithms: ['HS256'],
   });
   return payload as SessionData;
-}
+});
 
 export async function getSession() {
   const session = (await cookies()).get('session')?.value;
