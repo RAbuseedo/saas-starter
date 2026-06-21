@@ -1,0 +1,3 @@
+## 2026-04-23 - Request-level memoization with Edge compatibility
+**Learning:** In Next.js 15 (React 19), foundational functions like `getUser()` or `verifyToken()` are often called multiple times across Layouts, Pages, and Server Actions within a single request. While React's `cache()` deduplicates these calls, it is unavailable in the Edge Runtime (Middleware). Wrapping these functions in a local conditional `memoize` helper ensures they are optimized in the Node.js runtime while remaining compatible with Middleware.
+**Action:** When optimizing core auth or data fetching, use `const memoize = typeof cache === 'function' ? cache : (fn) => fn;` to safely apply request-level caching across different runtimes.
