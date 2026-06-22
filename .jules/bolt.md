@@ -1,0 +1,3 @@
+## 2026-04-23 - [Request-level memoization and query optimization]
+**Learning:** Foundational functions like `getUser()` and `verifyToken()` are often called multiple times within a single Next.js request lifecycle (e.g., in layouts and pages). This leads to redundant DB calls and JWT verifications. Additionally, starting relational queries from a more specific join table (like `teamMembers` instead of `users`) reduces join depth and redundant lookups.
+**Action:** Use React's `cache()` with a conditional wrapper for Edge Runtime compatibility to deduplicate these calls. Refactor relational queries to start from the most direct table available.
