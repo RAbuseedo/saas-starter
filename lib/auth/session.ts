@@ -1,9 +1,15 @@
 import { compare, hash } from 'bcryptjs';
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
+import { cache } from 'react';
 import { NewUser } from '@/lib/db/schema';
 
 const key = new TextEncoder().encode(process.env.AUTH_SECRET);
+
+const memoize =
+  typeof cache === 'function'
+    ? (cache as <T extends Function>(fn: T) => T)
+    : <T extends Function>(fn: T) => fn;
 const SALT_ROUNDS = 10;
 
 export async function hashPassword(password: string) {
@@ -30,12 +36,17 @@ export async function signToken(payload: SessionData) {
     .sign(key);
 }
 
-export async function verifyToken(input: string) {
+/**
+ * ⚡ OPTIMIZATION: Memoize token verification to avoid redundant JWT decoding
+ * within the same request lifecycle. Uses React 'cache' for per-request
+ * deduplication, with a fallback for Edge Runtime/Middleware compatibility.
+ */
+export const verifyToken = memoize(async (input: string) => {
   const { payload } = await jwtVerify(input, key, {
     algorithms: ['HS256'],
   });
   return payload as SessionData;
-}
+});
 
 export async function getSession() {
   const session = (await cookies()).get('session')?.value;
