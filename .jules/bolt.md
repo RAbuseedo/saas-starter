@@ -1,0 +1,4 @@
+## 2026-04-23 - Request-level Memoization and Query Flattening
+**Learning:** In Next.js 15, `cache()` from `react` is essential for deduplicating expensive operations like JWT verification and user lookups that occur across Middleware, Layouts, and Pages. However, `cache()` is unavailable in the Edge Runtime (Middleware), necessitating a conditional helper. Additionally, flattening Drizzle relational queries by starting from the most specific table (e.g., `teamMembers` instead of `users`) reduces join depth and redundant data fetching.
+
+**Action:** Always use a conditional `memoize` helper for core auth/db functions to ensure request-level deduplication while maintaining Edge compatibility. Prioritize direct table queries over deep nested relational lookups when the primary key is already known.
