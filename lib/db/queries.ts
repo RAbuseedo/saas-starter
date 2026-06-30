@@ -3,8 +3,16 @@ import { db } from './drizzle';
 import { activityLogs, teamMembers, teams, users } from './schema';
 import { cookies } from 'next/headers';
 import { verifyToken } from '@/lib/auth/session';
+import { cache } from 'react';
 
-export async function getUser() {
+// ⚡ OPTIMIZATION: Memoize database queries to avoid redundant work within a single request
+// We use a conditional check for 'cache' to ensure compatibility with Edge Runtime where it might not be available
+const memoize =
+  typeof cache === 'function'
+    ? (cache as <T extends Function>(fn: T) => T)
+    : <T extends Function>(fn: T) => fn;
+
+export const getUser = memoize(async () => {
   const sessionCookie = (await cookies()).get('session');
   if (!sessionCookie || !sessionCookie.value) {
     return null;
@@ -34,7 +42,7 @@ export async function getUser() {
   }
 
   return user[0];
-}
+});
 
 export async function getTeamByStripeCustomerId(customerId: string) {
   const result = await db
