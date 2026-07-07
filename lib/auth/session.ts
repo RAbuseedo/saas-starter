@@ -2,8 +2,19 @@ import { compare, hash } from 'bcryptjs';
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import { NewUser } from '@/lib/db/schema';
+import { cache } from 'react';
 
 const key = new TextEncoder().encode(process.env.AUTH_SECRET);
+
+/**
+ * ⚡ OPTIMIZATION: Memoize helper for request-level caching.
+ * Uses React's `cache()` to deduplicate operations within a single request lifecycle.
+ * Falls back to a plain function in environments where `cache()` is unavailable (e.g., Edge Runtime / Middleware).
+ */
+const memoize =
+  typeof cache === 'function'
+    ? (cache as <T extends Function>(fn: T) => T)
+    : <T extends Function>(fn: T) => fn;
 const SALT_ROUNDS = 10;
 
 export async function hashPassword(password: string) {
@@ -30,12 +41,16 @@ export async function signToken(payload: SessionData) {
     .sign(key);
 }
 
-export async function verifyToken(input: string) {
+/**
+ * ⚡ OPTIMIZATION: Memoized JWT verification.
+ * Prevents redundant cryptographic operations when multiple parts of a request need to verify the session.
+ */
+export const verifyToken = memoize(async (input: string) => {
   const { payload } = await jwtVerify(input, key, {
     algorithms: ['HS256'],
   });
   return payload as SessionData;
-}
+});
 
 export async function getSession() {
   const session = (await cookies()).get('session')?.value;
