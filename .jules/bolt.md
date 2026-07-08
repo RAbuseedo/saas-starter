@@ -1,0 +1,3 @@
+## 2026-04-23 - Request-level Memoization in Next.js 15
+**Learning:** In Next.js 15 with React Server Components, foundational functions like `getUser()` are often called multiple times across Layouts, Pages, and Server Actions within a single request. Using React's `cache()` to memoize these functions (and the underlying JWT verification) significantly reduces redundant database roundtrips and CPU-intensive crypto operations. However, since `cache()` is not available in the Edge Runtime (used by Middleware), a conditional wrapper is necessary to maintain compatibility.
+**Action:** Always wrap core data fetching and auth functions with a conditional `memoize` helper that uses `cache()` when available.
